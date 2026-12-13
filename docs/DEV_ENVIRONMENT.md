@@ -35,7 +35,7 @@ All versions live in [`gradle.properties`](../gradle.properties), except the Gra
 | --- | --- | --- |
 | Minecraft | 26.3 (26.2 until 2026-11-17) | Unobfuscated, so code uses Mojang's official names (PRD A1) |
 | Fabric Loader | 0.20.1 | |
-| Fabric Loom (Gradle plugin) | 1.19.4 | Plugin id `net.fabricmc.fabric-loom`: the non-remapping Loom used for unobfuscated 26.x |
+| Fabric Loom (Gradle plugin) | 1.19.7 | Plugin id `net.fabricmc.fabric-loom`: the non-remapping Loom used for unobfuscated 26.x |
 | Fabric API | 0.165.2+26.3 | Built and tested against each supported Minecraft version; every build makes the same jar |
 | Mixin | bundled with Fabric Loader | Config: `src/main/resources/soundsculptor.mixins.json`, package `soundsculptor.mc.mixin` |
 | JUnit Jupiter | 6.1.3 | Pure-logic tests that run without Minecraft (PRD 7.6) |
