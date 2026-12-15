@@ -55,7 +55,7 @@ public class SculptTabButton extends AbstractButton {
 		if (selected) {
 			Draw.fill(g, x, y, w, h, Theme.TAB_SELECTED);
 			Draw.fill(g, x, y + h - 2, w, 2, Theme.TAB_UNDERLINE);
-		} else if ((isHovered() || isFocused())) {
+		} else if (isHovered() || isFocused()) {
 			Draw.fill(g, x, y, w, h, Theme.TAB_HOVER);
 		}
 		Font font = Minecraft.getInstance().font;

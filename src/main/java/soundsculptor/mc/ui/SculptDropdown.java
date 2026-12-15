@@ -179,7 +179,7 @@ public class SculptDropdown<T> extends AbstractButton {
 		}
 
 		private void drawContents(GuiGraphicsExtractor g) {
-			if ((isHovered() || isFocused())) {
+			if (isHovered() || isFocused()) {
 				Draw.fill(g, getX(), getY(), getWidth(), getHeight(), Theme.ROW_FOCUSED);
 			}
 			Font font = Minecraft.getInstance().font;
