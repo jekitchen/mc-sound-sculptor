@@ -106,8 +106,16 @@ public final class SculptColorPicker {
 			apply(swatch.rgb(), true);
 		}
 
-		@Override
+		// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+			drawContents(g);
+		}
+
+		protected void extractContents(GuiGraphicsExtractor g) {
+			drawContents(g);
+		}
+
+		private void drawContents(GuiGraphicsExtractor g) {
 			int x = getX();
 			int y = getY();
 			int size = getWidth();

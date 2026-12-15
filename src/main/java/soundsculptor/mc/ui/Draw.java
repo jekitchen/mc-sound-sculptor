@@ -10,7 +10,6 @@ import net.minecraft.client.gui.ActiveTextCollector;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -23,11 +22,12 @@ import net.minecraft.util.FormattedCharSequence;
  */
 public final class Draw {
 	/**
-	 * {@code blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height)} as
+	 * {@code blitSprite(<textured GUI pipeline>, sprite, x, y, width, height)} as
 	 * {@code (GuiGraphicsExtractor, Identifier, int, int, int, int) -> void}. Found by name when this class loads because
-	 * the pipeline's type moved package in 26.3 ({@code com.mojang.blaze3d.pipeline.RenderPipeline} to
-	 * {@code com.mojang.renderpearl.api.pipeline.RenderPipeline}), and naming it in code would tie the jar to one
-	 * version (docs/PORTING.md, "One jar for every version").
+	 * the pipeline moves between versions, and naming it in code would tie the jar to one version (docs/PORTING.md,
+	 * "One jar for every version"): {@code RenderPipelines.GUI_TEXTURED} up to 26.3 (whose type moved package in 26.3,
+	 * {@code com.mojang.blaze3d.pipeline.RenderPipeline} to {@code com.mojang.renderpearl.api.pipeline.RenderPipeline}),
+	 * {@code GuiPipeline.TEXTURED} from 26.4.
 	 */
 	private static final MethodHandle BLIT_GUI_SPRITE = guiSpriteBlitter(false);
 	/** The same with a tint color last: {@code (GuiGraphicsExtractor, Identifier, int, int, int, int, int) -> void}. */
@@ -108,11 +108,25 @@ public final class Draw {
 	}
 
 	private static MethodHandle guiSpriteBlitter(boolean tinted) {
-		Field pipeline = RuntimeLookup.staticField(RenderPipelines.class, "GUI_TEXTURED");
+		Field pipeline = guiTexturedPipeline();
 		MethodType type = MethodType.methodType(void.class, pipeline.getType(), Identifier.class, int.class, int.class, int.class, int.class);
 		MethodHandle blitSprite = RuntimeLookup.virtualMethod(GuiGraphicsExtractor.class, "blitSprite",
 				tinted ? type.appendParameterTypes(int.class) : type);
-		return MethodHandles.insertArguments(blitSprite, 1, RuntimeLookup.staticValue(RenderPipelines.class, "GUI_TEXTURED"));
+		return MethodHandles.insertArguments(blitSprite, 1, RuntimeLookup.staticValue(pipeline.getDeclaringClass(), pipeline.getName()));
+	}
+
+	/** The textured GUI pipeline's field: {@code GuiPipeline.TEXTURED} from 26.4, {@code RenderPipelines.GUI_TEXTURED} before. */
+	private static Field guiTexturedPipeline() {
+		Class<?> guiPipeline = RuntimeLookup.classOrNull("net.minecraft.client.gui.GuiPipeline", Draw.class.getClassLoader());
+		if (guiPipeline != null) {
+			return RuntimeLookup.staticField(guiPipeline, "TEXTURED");
+		}
+		Class<?> renderPipelines = RuntimeLookup.classOrNull("net.minecraft.client.renderer.RenderPipelines", Draw.class.getClassLoader());
+		if (renderPipelines == null) {
+			throw new IllegalStateException("Neither net.minecraft.client.gui.GuiPipeline nor net.minecraft.client.renderer.RenderPipelines"
+					+ " exists: this Minecraft version is not supported");
+		}
+		return RuntimeLookup.staticField(renderPipelines, "GUI_TEXTURED");
 	}
 
 	/** Restricts drawing to a rectangle until {@link #popClip}. Calls nest. */

@@ -1,5 +1,8 @@
 package soundsculptor.mc.ui;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import soundsculptor.mc.compat.GuiCompat;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
@@ -24,6 +27,9 @@ import net.minecraft.network.chat.MutableComponent;
  * under every text field.
  */
 public class SculptTextField extends EditBox {
+	/** EditBox.extractWidgetRenderState, for the super call in either form (GuiCompat). */
+	private static final MethodHandle SUPER_EXTRACT_WIDGET_RENDER_STATE = GuiCompat.superDraw(MethodHandles.lookup(), EditBox.class, "extractWidgetRenderState");
+
 	public static final int ERROR_SLOT_HEIGHT = 11;
 
 	private Function<String, Component> validator = value -> null;
@@ -191,9 +197,17 @@ public class SculptTextField extends EditBox {
 		return this;
 	}
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+		drawWidget(g, mouseX, mouseY, partialTick);
+	}
+
+	public void extractWidgetRenderState(GuiGraphicsExtractor g) {
+		drawWidget(g, GuiCompat.mouseX(g), GuiCompat.mouseY(g), GuiCompat.partialTick(g));
+	}
+
+	private void drawWidget(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		GuiCompat.draw(SUPER_EXTRACT_WIDGET_RENDER_STATE, this, g, mouseX, mouseY, partialTick);
 		if (isErrorShown()) {
 			Draw.outline(g, getX(), getY(), getWidth(), getHeight(), Theme.ERROR);
 			if (isFocused()) {

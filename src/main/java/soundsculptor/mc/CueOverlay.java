@@ -19,9 +19,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import soundsculptor.mc.compat.HudLayer;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -75,7 +75,7 @@ public final class CueOverlay {
 	}
 
 	public static void register() {
-		HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, ID, CueOverlay::extract);
+		HudElementRegistry.attachElementAfter(VanillaHudElements.SUBTITLES, ID, new HudLayer(CueOverlay::extract));
 	}
 
 	/**
@@ -138,7 +138,7 @@ public final class CueOverlay {
 		return message;
 	}
 
-	private static void extract(GuiGraphicsExtractor g, DeltaTracker delta) {
+	private static void extract(GuiGraphicsExtractor g) {
 		Minecraft minecraft = Minecraft.getInstance();
 		long now = Util.getMillis();
 		double timeScale = timeScale(minecraft);

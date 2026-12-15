@@ -20,6 +20,15 @@ public final class RuntimeLookup {
 	private RuntimeLookup() {
 	}
 
+	/** The class named {@code name}, loaded and initialized by {@code loader}, or {@code null} when this version has none. */
+	public static Class<?> classOrNull(String name, ClassLoader loader) {
+		try {
+			return Class.forName(name, true, loader);
+		} catch (ClassNotFoundException e) {
+			return null;
+		}
+	}
+
 	/** The public static field {@code owner.name}. */
 	public static Field staticField(Class<?> owner, String name) {
 		Field field;
@@ -80,6 +89,18 @@ public final class RuntimeLookup {
 		} catch (NoSuchMethodException | IllegalAccessException e) {
 			throw new IllegalStateException(owner.getName() + " has no public method " + name + type
 					+ ": this Minecraft version is not supported", e);
+		}
+	}
+
+	/**
+	 * The public instance method {@code owner.name} of the given type, or {@code null} when this version has none: for a
+	 * method only some supported versions have, where the caller has another way for the rest.
+	 */
+	public static MethodHandle virtualMethodOrNull(Class<?> owner, String name, MethodType type) {
+		try {
+			return PUBLIC.findVirtual(owner, name, type);
+		} catch (NoSuchMethodException | IllegalAccessException e) {
+			return null;
 		}
 	}
 }

@@ -1,6 +1,7 @@
 package soundsculptor.mc.compat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,5 +74,19 @@ class RuntimeLookupTest {
 		IllegalStateException e = assertThrows(IllegalStateException.class,
 				() -> RuntimeLookup.virtualMethod(String.class, "lengthy", MethodType.methodType(int.class)));
 		assertTrue(e.getMessage().contains("lengthy"), e.getMessage());
+	}
+
+	@Test
+	void anInstanceMethodSomeVersionsLackIsNullWhereMissing() throws Throwable {
+		MethodHandle length = RuntimeLookup.virtualMethodOrNull(String.class, "length", MethodType.methodType(int.class));
+		assertEquals(5, (int) length.invokeExact("hello"));
+		assertNull(RuntimeLookup.virtualMethodOrNull(String.class, "lengthy", MethodType.methodType(int.class)));
+	}
+
+	@Test
+	void aClassSomeVersionsLackIsNullWhereMissing() {
+		ClassLoader loader = RuntimeLookupTest.class.getClassLoader();
+		assertSame(Fixture.class, RuntimeLookup.classOrNull(Fixture.class.getName(), loader));
+		assertNull(RuntimeLookup.classOrNull("soundsculptor.mc.compat.NoSuchClass", loader));
 	}
 }

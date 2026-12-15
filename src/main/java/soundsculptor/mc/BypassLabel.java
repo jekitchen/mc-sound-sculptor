@@ -1,6 +1,7 @@
 package soundsculptor.mc;
 
 import soundsculptor.SoundSculptorClient;
+import soundsculptor.mc.compat.HudLayer;
 import soundsculptor.mc.ui.Draw;
 import soundsculptor.mc.ui.Theme;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -18,7 +19,7 @@ public final class BypassLabel {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(ID, (g, delta) -> {
+		HudElementRegistry.addLast(ID, new HudLayer(g -> {
 			Minecraft minecraft = Minecraft.getInstance();
 			// Vanilla skips HUD elements entirely while the HUD is hidden (F1).
 			if (!ProfileManager.isBypassed()) {
@@ -29,6 +30,6 @@ public final class BypassLabel {
 			int width = font.width(text);
 			Draw.fill(g, MARGIN - 2, MARGIN - 2, width + 4, font.lineHeight + 3, Theme.PANEL);
 			Draw.text(g, font, text, MARGIN, MARGIN, Theme.WARNING);
-		});
+		}));
 	}
 }

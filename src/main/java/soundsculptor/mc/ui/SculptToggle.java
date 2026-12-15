@@ -60,8 +60,16 @@ public class SculptToggle extends AbstractButton {
 	/** Room around the text (vanilla's button border plus a little). */
 	private static final int TEXT_PADDING = 12;
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawContents(g);
+	}
+
+	protected void extractContents(GuiGraphicsExtractor g) {
+		drawContents(g);
+	}
+
+	private void drawContents(GuiGraphicsExtractor g) {
 		extractDefaultSprite(g);
 		extractDefaultLabel(Draw.widgetLabel(g, this));
 	}
@@ -69,5 +77,17 @@ public class SculptToggle extends AbstractButton {
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput output) {
 		defaultButtonNarrationText(output);
+	}
+
+	/**
+	 * Shows or hides it. Others cannot set vanilla's {@code visible} themselves: a public field up to 26.3, protected
+	 * from 26.4.
+	 */
+	public void setShown(boolean shown) {
+		visible = shown;
+	}
+
+	public boolean isShown() {
+		return visible;
 	}
 }

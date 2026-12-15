@@ -1,10 +1,13 @@
 package soundsculptor.gametest;
 
 import soundsculptor.mc.compat.FolderCompat;
+import soundsculptor.mc.compat.GuiCompat;
 import soundsculptor.mc.compat.Keys;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Renderable;
 
 /**
  * The runtime lookups that let one jar run on every supported Minecraft version (docs/PORTING.md, "One jar for every
@@ -33,9 +36,22 @@ public final class OneJarClientGameTest implements FabricClientGameTest {
 			try {
 				// Resolves the sprite drawing method handle; a failure would stop every screen from drawing.
 				Class.forName("soundsculptor.mc.ui.Draw", true, OneJarClientGameTest.class.getClassLoader());
+				// Resolves the drawing calls in whichever form this version has (26.3: pointer as arguments; 26.4: in the
+				// GuiGraphicsExtractor), and picks the form this version's Renderable declares.
+				Class.forName("soundsculptor.mc.compat.GuiCompat", true, OneJarClientGameTest.class.getClassLoader());
 			} catch (ClassNotFoundException e) {
 				throw new AssertionError(e);
 			}
+			boolean pointerInGraphics;
+			try {
+				Renderable.class.getMethod("extractRenderState", GuiGraphicsExtractor.class);
+				pointerInGraphics = true;
+			} catch (NoSuchMethodException e) {
+				pointerInGraphics = false;
+			}
+			check(GuiCompat.pointerInGraphics() == pointerInGraphics, "GuiCompat picked the wrong drawing form for this version");
+			check(GuiCompat.plain(net.minecraft.network.chat.FormattedText.of("plain text")).equals("plain text"),
+					"GuiCompat.plain lost the text");
 		});
 	}
 

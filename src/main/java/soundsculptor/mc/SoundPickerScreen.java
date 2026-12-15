@@ -135,8 +135,8 @@ public final class SoundPickerScreen extends SculptScreen {
 
 	/** The picked count at the left of the footer, cut short before the buttons. */
 	@Override
-	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+	protected void drawBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		super.drawBackground(g, mouseX, mouseY, partialTick);
 		if (cancelButton == null) {
 			return;
 		}

@@ -47,8 +47,16 @@ public final class SculptCheckbox extends SculptButton {
 		return Component.translatable("soundsculptor.ui.checkbox.narration", label, stateText(checked));
 	}
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawContents(g);
+	}
+
+	protected void extractContents(GuiGraphicsExtractor g) {
+		drawContents(g);
+	}
+
+	private void drawContents(GuiGraphicsExtractor g) {
 		extractDefaultSprite(g);
 		int size = Theme.ICON_SIZE - 4;
 		int x = getX() + (getWidth() - size) / 2;

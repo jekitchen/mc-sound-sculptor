@@ -1,5 +1,7 @@
 package soundsculptor.mc.ui;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,6 +14,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -22,7 +25,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 import soundsculptor.core.ui.RowFlow;
 import soundsculptor.core.ui.WrappedLines;
+import soundsculptor.mc.compat.GuiCompat;
 import soundsculptor.mc.compat.Keys;
+import soundsculptor.mc.mixin.ScreenAccessor;
 
 /**
  * Screen base (PRD 6.1, 6.2): header (title, subtitle such as the active profile, header widgets, close button),
@@ -44,6 +49,12 @@ import soundsculptor.mc.compat.Keys;
  * </ul>
  */
 public abstract class SculptScreen extends Screen {
+	/** Screen.extractBackground, for the super call in either form (GuiCompat). */
+	private static final MethodHandle SUPER_EXTRACT_BACKGROUND = GuiCompat.superDraw(MethodHandles.lookup(), Screen.class, "extractBackground");
+
+	/** Screen.extractRenderState, for the super call in either form (GuiCompat). */
+	private static final MethodHandle SUPER_EXTRACT_RENDER_STATE = GuiCompat.superDraw(MethodHandles.lookup(), Screen.class, "extractRenderState");
+
 	private int keyPresses;
 	public static final int HEADER_HEIGHT = 24;
 	public static final int TAB_BAR_HEIGHT = Theme.WIDGET_HEIGHT;
@@ -195,7 +206,7 @@ public abstract class SculptScreen extends Screen {
 				overlayBackdrop));
 		overlayWidgets.clear();
 		// Drawn after the pop-up's widgets and before the new ones, so its panel covers the pop-up under it.
-		overlayBackdrop = addRenderableOnly(new Backdrop(x, y, panelWidth, panelHeight));
+		overlayBackdrop = addDrawnOnly(new Backdrop(x, y, panelWidth, panelHeight));
 		overlayX = x;
 		overlayY = y;
 		overlayWidth = panelWidth;
@@ -254,14 +265,43 @@ public abstract class SculptScreen extends Screen {
 			this.active = false;
 		}
 
-		@Override
+		// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 		protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+			drawWidget(g);
+		}
+
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+			drawWidget(g);
+		}
+
+		private void drawWidget(GuiGraphicsExtractor g) {
 			Draw.fill(g, getX() - 1, getY() - 1, getWidth() + 2, getHeight() + 2, Theme.SEPARATOR);
 			Draw.fill(g, getX(), getY(), getWidth(), getHeight(), Theme.TOAST);
 		}
 
 		@Override
 		protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput output) {
+		}
+	}
+
+	/**
+	 * Adds something that is drawn, in order with the widgets, but never focused or clicked: what
+	 * {@code addRenderableOnly} did until 26.3 (ScreenAccessor).
+	 */
+	private <T extends Renderable> T addDrawnOnly(T drawn) {
+		((ScreenAccessor) this).soundsculptor$renderables().add(drawn);
+		return drawn;
+	}
+
+	/** The toast and pop-up layer ({@link #drawLayers}), in both forms of Minecraft's drawing method (GuiCompat). */
+	private final class Layers implements Renderable {
+		// Minecraft 26.3 and older; the next method is the same for 26.4 and newer.
+		public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+			drawLayers(g, mouseX, mouseY, partialTick);
+		}
+
+		public void extractRenderState(GuiGraphicsExtractor g) {
+			drawLayers(g, GuiCompat.mouseX(g), GuiCompat.mouseY(g), GuiCompat.partialTick(g));
 		}
 	}
 
@@ -551,7 +591,7 @@ public abstract class SculptScreen extends Screen {
 
 		// Toast and overlay panels: one layer added after all base widgets, so it draws above them and below the
 		// toast's and overlay's own buttons, which are added later.
-		addRenderableOnly(this::drawLayers);
+		addDrawnOnly(new Layers());
 
 		// A toast outlives a relayout; add its button back.
 		if (toast != null) {
@@ -687,16 +727,33 @@ public abstract class SculptScreen extends Screen {
 
 	// ---- Drawing ----
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawScreen(g, mouseX, mouseY, partialTick);
+	}
+
+	public void extractRenderState(GuiGraphicsExtractor g) {
+		drawScreen(g, GuiCompat.mouseX(g), GuiCompat.mouseY(g), GuiCompat.partialTick(g));
+	}
+
+	private void drawScreen(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		Tooltips.refresh(children());
-		super.extractRenderState(g, mouseX, mouseY, partialTick);
+		GuiCompat.draw(SUPER_EXTRACT_RENDER_STATE, this, g, mouseX, mouseY, partialTick);
 	}
 
 	/** Panels and text are part of the background so widgets draw on top of them. */
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+		drawBackground(g, mouseX, mouseY, partialTick);
+	}
+
+	public void extractBackground(GuiGraphicsExtractor g) {
+		drawBackground(g, GuiCompat.mouseX(g), GuiCompat.mouseY(g), GuiCompat.partialTick(g));
+	}
+
+	/** The background: a subclass that adds to it overrides this and calls it first. */
+	protected void drawBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		GuiCompat.draw(SUPER_EXTRACT_BACKGROUND, this, g, mouseX, mouseY, partialTick);
 		Draw.fill(g, 0, 0, width, height, Theme.BODY);
 		Draw.fill(g, 0, 0, width, HEADER_HEIGHT + tabBarHeight(), Theme.PANEL);
 		Draw.fill(g, 0, HEADER_HEIGHT + tabBarHeight(), width, 1, Theme.SEPARATOR);
@@ -873,7 +930,7 @@ public abstract class SculptScreen extends Screen {
 				if (!now.equals(last)) {
 					List<String> split = new ArrayList<>();
 					for (FormattedText line : font.getSplitter().splitLines(now, width, Style.EMPTY)) {
-						split.add(line.getString());
+						split.add(GuiCompat.plain(line));
 					}
 					last = now;
 					lines = split;

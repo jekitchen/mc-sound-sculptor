@@ -1,5 +1,8 @@
 package soundsculptor.mc.ui;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import soundsculptor.mc.compat.GuiCompat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -33,6 +36,10 @@ import soundsculptor.mc.compat.Keys;
  * </ul>
  */
 public class SculptList extends ContainerObjectSelectionList<SculptList.Row> {
+	/** The list's own drawing ({@code extractWidgetRenderState}), for the super call in either form (GuiCompat). */
+	private static final MethodHandle SUPER_EXTRACT_WIDGET_RENDER_STATE = GuiCompat.superDraw(MethodHandles.lookup(),
+			ContainerObjectSelectionList.class, "extractWidgetRenderState");
+
 	public static final int ROW_HEIGHT = 24;
 
 	private final Component label;
@@ -196,13 +203,21 @@ public class SculptList extends ContainerObjectSelectionList<SculptList.Row> {
 		Draw.outline(g, getX(), getY(), getWidth(), getHeight(), Theme.SEPARATOR);
 	}
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawList(g, mouseX, mouseY, partialTick);
+	}
+
+	public void extractWidgetRenderState(GuiGraphicsExtractor g) {
+		drawList(g, GuiCompat.mouseX(g), GuiCompat.mouseY(g), GuiCompat.partialTick(g));
+	}
+
+	private void drawList(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		rowsDrawnThisFrame = 0;
 		if (!children().isEmpty() && (contentWidth() != heightsWidth || liveText && heightsChanged())) {
 			refreshHeights();
 		}
-		super.extractWidgetRenderState(g, mouseX, mouseY, partialTick);
+		GuiCompat.draw(SUPER_EXTRACT_WIDGET_RENDER_STATE, this, g, mouseX, mouseY, partialTick);
 		rowsDrawnLastFrame = rowsDrawnThisFrame;
 		if (children().isEmpty() && emptyText != null) {
 			Font font = Minecraft.getInstance().font;
@@ -311,7 +326,11 @@ public class SculptList extends ContainerObjectSelectionList<SculptList.Row> {
 		if (focused.getFocused() instanceof AbstractWidget button) {
 			button.updateNarration(output.nest());
 		}
-		narrateListElementPosition(output, focused);
+		// "Selected list row 3 out of 40", as vanilla's narrateListElementPosition did until 26.3 (26.4 removed it).
+		int index = children().indexOf(focused);
+		if (children().size() > 1 && index >= 0) {
+			output.add(NarratedElementType.POSITION, Component.translatable("narrator.position.list", index + 1, children().size()));
+		}
 	}
 
 	/**
@@ -478,8 +497,16 @@ public class SculptList extends ContainerObjectSelectionList<SculptList.Row> {
 			return focusTarget != null ? List.of(focusTarget) : buttons;
 		}
 
-		@Override
+		// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 		public void extractContent(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float partialTick) {
+			drawRow(g, mouseX, mouseY, hovered, partialTick);
+		}
+
+		public void extractContent(GuiGraphicsExtractor g, boolean hovered) {
+			drawRow(g, GuiCompat.mouseX(g), GuiCompat.mouseY(g), hovered, GuiCompat.partialTick(g));
+		}
+
+		private void drawRow(GuiGraphicsExtractor g, int mouseX, int mouseY, boolean hovered, float partialTick) {
 			if (owner != null) {
 				owner.rowsDrawnThisFrame++;
 			}
@@ -502,12 +529,12 @@ public class SculptList extends ContainerObjectSelectionList<SculptList.Row> {
 				SculptButton button = buttons.get(i);
 				int buttonY = layout.buttonsBelow() ? y + layout.buttonsTop() : y + (height - button.getHeight()) / 2;
 				button.setPosition(layout.buttonX().get(i), buttonY);
-				button.extractRenderState(g, mouseX, mouseY, partialTick);
+				GuiCompat.extractWidget(button, g, mouseX, mouseY, partialTick);
 			}
 
 			if (focusTarget != null) {
 				focusTarget.setRectangle(getWidth(), getHeight(), getX(), getY());
-				focusTarget.extractRenderState(g, mouseX, mouseY, partialTick);
+				GuiCompat.extractWidget(focusTarget, g, mouseX, mouseY, partialTick);
 			}
 
 			// Color square, then text columns, line by line.
@@ -761,7 +788,7 @@ public class SculptList extends ContainerObjectSelectionList<SculptList.Row> {
 				List<String> pieces = new ArrayList<>();
 				for (net.minecraft.network.chat.FormattedText line : Minecraft.getInstance().font.getSplitter().splitLines(text, width,
 						net.minecraft.network.chat.Style.EMPTY)) {
-					pieces.add(line.getString());
+					pieces.add(GuiCompat.plain(line));
 				}
 				return pieces;
 			}
@@ -858,8 +885,16 @@ public class SculptList extends ContainerObjectSelectionList<SculptList.Row> {
 			return row.narrationText();
 		}
 
-		@Override
+		// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 		protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+			drawFocus(g);
+		}
+
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+			drawFocus(g);
+		}
+
+		private void drawFocus(GuiGraphicsExtractor g) {
 			if (isFocused()) {
 				Draw.outline(g, getX(), getY(), getWidth(), getHeight(), Theme.FOCUS);
 			}

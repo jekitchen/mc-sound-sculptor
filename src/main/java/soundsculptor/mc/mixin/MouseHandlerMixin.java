@@ -2,6 +2,7 @@ package soundsculptor.mc.mixin;
 
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -14,10 +15,14 @@ import soundsculptor.mc.PointerPresence;
  */
 @Mixin(MouseHandler.class)
 abstract class MouseHandlerMixin {
+	@Shadow
+	private double xpos;
+	@Shadow
+	private double ypos;
+
 	@Inject(method = "onMove(JDDDD)V", at = @At("HEAD"))
 	private void soundsculptor$pointerInWindow(long window, double x, double y, double dx, double dy, CallbackInfo ci) {
-		MouseHandler mouse = (MouseHandler) (Object) this;
-		if (x != mouse.xpos() || y != mouse.ypos()) {
+		if (x != xpos || y != ypos) {
 			PointerPresence.entered();
 		}
 	}
