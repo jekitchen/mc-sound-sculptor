@@ -38,8 +38,16 @@ public class SculptTabButton extends AbstractButton {
 		}
 	}
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawContents(g);
+	}
+
+	protected void extractContents(GuiGraphicsExtractor g) {
+		drawContents(g);
+	}
+
+	private void drawContents(GuiGraphicsExtractor g) {
 		int x = getX();
 		int y = getY();
 		int w = getWidth();
@@ -47,7 +55,7 @@ public class SculptTabButton extends AbstractButton {
 		if (selected) {
 			Draw.fill(g, x, y, w, h, Theme.TAB_SELECTED);
 			Draw.fill(g, x, y + h - 2, w, 2, Theme.TAB_UNDERLINE);
-		} else if (isHoveredOrFocused()) {
+		} else if (isHovered() || isFocused()) {
 			Draw.fill(g, x, y, w, h, Theme.TAB_HOVER);
 		}
 		Font font = Minecraft.getInstance().font;

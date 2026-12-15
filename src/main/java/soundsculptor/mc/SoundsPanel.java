@@ -40,6 +40,7 @@ import soundsculptor.core.sets.SetEntry;
 import soundsculptor.core.sets.SetLibrary;
 import soundsculptor.core.sets.Workspace;
 import soundsculptor.core.trace.EntryEdit;
+import soundsculptor.mc.mixin.MouseHandlerAccessor;
 import soundsculptor.mc.compat.Keys;
 import soundsculptor.mc.ui.SculptButton;
 import soundsculptor.mc.ui.SculptCheckbox;
@@ -423,9 +424,9 @@ public final class SoundsPanel {
 
 	private void showFilterControls() {
 		if (pauseToggle != null) {
-			pauseToggle.visible = state.recentOnly;
-			sortDropdown.visible = state.recentOnly;
-			hideMutedToggle.visible = state.recentOnly;
+			pauseToggle.setShown(state.recentOnly);
+			sortDropdown.setShown(state.recentOnly);
+			hideMutedToggle.setShown(state.recentOnly);
 		}
 	}
 
@@ -512,15 +513,17 @@ public final class SoundsPanel {
 			restPointer();
 		} else if (!pointerMoved) {
 			Minecraft mc = Minecraft.getInstance();
-			pointerMoved = mc.mouseHandler.xpos() != restX || mc.mouseHandler.ypos() != restY;
+			MouseHandlerAccessor mouse = (MouseHandlerAccessor) mc.mouseHandler;
+			pointerMoved = mouse.soundsculptor$xpos() != restX || mouse.soundsculptor$ypos() != restY;
 		}
 		return pointerMoved && list.isHovered() && !PointerPresence.outside();
 	}
 
 	private void restPointer() {
 		Minecraft mc = Minecraft.getInstance();
-		restX = mc.mouseHandler.xpos();
-		restY = mc.mouseHandler.ypos();
+		MouseHandlerAccessor mouse = (MouseHandlerAccessor) mc.mouseHandler;
+		restX = mouse.soundsculptor$xpos();
+		restY = mouse.soundsculptor$ypos();
 		seenKeyPresses = host.keyPresses();
 		pointerMoved = false;
 	}

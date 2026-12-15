@@ -17,8 +17,16 @@ public class SculptText extends AbstractWidget {
 		this.active = false;
 	}
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawWidget(g);
+	}
+
+	protected void extractWidgetRenderState(GuiGraphicsExtractor g) {
+		drawWidget(g);
+	}
+
+	private void drawWidget(GuiGraphicsExtractor g) {
 		net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
 		Draw.text(g, font, getMessage(), getX(), getY() + (getHeight() - font.lineHeight) / 2 + 1, Theme.TEXT);
 	}

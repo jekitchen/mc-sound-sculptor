@@ -7,6 +7,7 @@ import soundsculptor.core.zones.Shape;
 import soundsculptor.core.zones.Zone;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import soundsculptor.mc.compat.HudLayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -31,7 +32,7 @@ public final class ZoneMarking {
 	}
 
 	public static void register() {
-		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(SoundSculptorClient.MOD_ID, "zone_marking"), (graphics, delta) -> {
+		HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(SoundSculptorClient.MOD_ID, "zone_marking"), new HudLayer(graphics -> {
 			Minecraft minecraft = Minecraft.getInstance();
 			if (!isActive() || minecraft.gui.screen() != null) {
 				return;
@@ -50,7 +51,7 @@ public final class ZoneMarking {
 				soundsculptor.mc.ui.Draw.centeredText(graphics, minecraft.font, lines.get(i), center, HINT_TOP + i * lineHeight,
 						i == 0 ? soundsculptor.mc.ui.Theme.TEXT : soundsculptor.mc.ui.Theme.TEXT_DIM);
 			}
-		});
+		}));
 	}
 
 	public static boolean isActive() {

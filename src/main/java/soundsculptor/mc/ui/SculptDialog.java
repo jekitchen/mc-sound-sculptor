@@ -1,5 +1,8 @@
 package soundsculptor.mc.ui;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import soundsculptor.mc.compat.GuiCompat;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -22,6 +25,9 @@ import soundsculptor.mc.compat.Keys;
  * another screen.
  */
 public final class SculptDialog extends Screen {
+	/** Screen.extractBackground, for the super call in either form (GuiCompat). */
+	private static final MethodHandle SUPER_EXTRACT_BACKGROUND = GuiCompat.superDraw(MethodHandles.lookup(), Screen.class, "extractBackground");
+
 	private static final int MAX_WIDTH = 300;
 	/** Room the scrollbar takes beside a message that scrolls. */
 	private static final int SCROLLBAR_SPACE = 6;
@@ -198,9 +204,17 @@ public final class SculptDialog extends Screen {
 	}
 
 	/** The panel is part of the background so the buttons draw on top of it. */
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-		super.extractBackground(g, mouseX, mouseY, partialTick);
+		drawBackground(g, mouseX, mouseY, partialTick);
+	}
+
+	public void extractBackground(GuiGraphicsExtractor g) {
+		drawBackground(g, GuiCompat.mouseX(g), GuiCompat.mouseY(g), GuiCompat.partialTick(g));
+	}
+
+	private void drawBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		GuiCompat.draw(SUPER_EXTRACT_BACKGROUND, this, g, mouseX, mouseY, partialTick);
 		Draw.fill(g, panelX, panelY, panelWidth, panelHeight, Theme.PANEL);
 		Draw.outline(g, panelX, panelY, panelWidth, panelHeight, Theme.SEPARATOR);
 		int y = panelY + Theme.PADDING;

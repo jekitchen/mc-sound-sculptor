@@ -109,8 +109,16 @@ public class SculptDropdown<T> extends AbstractButton {
 		}
 	}
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawContents(g);
+	}
+
+	protected void extractContents(GuiGraphicsExtractor g) {
+		drawContents(g);
+	}
+
+	private void drawContents(GuiGraphicsExtractor g) {
 		extractDefaultSprite(g);
 		Font font = Minecraft.getInstance().font;
 		int arrowWidth = font.width(ARROW);
@@ -123,6 +131,18 @@ public class SculptDropdown<T> extends AbstractButton {
 	protected void updateWidgetNarration(NarrationElementOutput output) {
 		output.add(NarratedElementType.TITLE, Component.translatable("soundsculptor.ui.dropdown", getMessage()));
 		output.add(NarratedElementType.USAGE, Component.translatable("soundsculptor.ui.dropdown.usage"));
+	}
+
+	/**
+	 * Shows or hides it. Others cannot set vanilla's {@code visible} themselves: a public field up to 26.3, protected
+	 * from 26.4.
+	 */
+	public void setShown(boolean shown) {
+		visible = shown;
+	}
+
+	public boolean isShown() {
+		return visible;
 	}
 
 	/** One option in the open list. */
@@ -149,9 +169,17 @@ public class SculptDropdown<T> extends AbstractButton {
 			choose(option);
 		}
 
-		@Override
+		// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 		protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
-			if (isHoveredOrFocused()) {
+			drawContents(g);
+		}
+
+		protected void extractContents(GuiGraphicsExtractor g) {
+			drawContents(g);
+		}
+
+		private void drawContents(GuiGraphicsExtractor g) {
+			if (isHovered() || isFocused()) {
 				Draw.fill(g, getX(), getY(), getWidth(), getHeight(), Theme.ROW_FOCUSED);
 			}
 			Font font = Minecraft.getInstance().font;

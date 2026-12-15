@@ -41,7 +41,7 @@ repositories {
 }
 
 // Mod Menu (optional, FR-12.3): compiled against, never bundled or required. One version per Minecraft version.
-def modMenuVersions = ['26.3': '21.0.0']
+def modMenuVersions = ['26.3': '21.0.0', '26.4': '22.0.0-rc.1']
 def modMenuVersion = modMenuVersions[project.minecraft_version]
 if (modMenuVersion == null) {
 	throw new GradleException("No Mod Menu version for Minecraft ${project.minecraft_version}: add one to modMenuVersions in build.gradle")

@@ -132,8 +132,16 @@ public class SculptButton extends AbstractButton {
 		onPress.run();
 	}
 
-	@Override
+	// Minecraft 26.3 and older; the next method is the same for 26.4 and newer (GuiCompat).
 	protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+		drawContents(g);
+	}
+
+	protected void extractContents(GuiGraphicsExtractor g) {
+		drawContents(g);
+	}
+
+	private void drawContents(GuiGraphicsExtractor g) {
 		extractDefaultSprite(g);
 		if (icon != null) {
 			int x = getX() + (getWidth() - Theme.ICON_SIZE) / 2;
