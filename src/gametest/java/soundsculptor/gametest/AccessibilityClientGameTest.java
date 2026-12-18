@@ -1,5 +1,7 @@
 package soundsculptor.gametest;
 
+import soundsculptor.mc.mixin.MouseHandlerAccessor;
+import soundsculptor.gametest.compat.WidgetCompat;
 import soundsculptor.core.sets.PlaceSets;
 import soundsculptor.core.i18n.PseudoLocale;
 import soundsculptor.core.profile.Profile;
@@ -706,7 +708,7 @@ public final class AccessibilityClientGameTest implements FabricClientGameTest {
 		Font font = mc.font;
 		List<AbstractWidget> widgets = new ArrayList<>();
 		for (GuiEventListener child : screen.children()) {
-			if (child instanceof AbstractWidget widget && widget.visible) {
+			if (child instanceof AbstractWidget widget && WidgetCompat.visible(widget)) {
 				widgets.add(widget);
 			}
 		}
@@ -818,7 +820,7 @@ public final class AccessibilityClientGameTest implements FabricClientGameTest {
 		boolean popUp = screen instanceof SculptScreen sculpt && sculpt.hasOverlay();
 		List<? extends GuiEventListener> candidates = popUp ? ((SculptScreen) screen).overlayWidgets() : screen.children();
 		for (GuiEventListener child : candidates) {
-			if (child instanceof AbstractWidget w && w.visible && w.active && !(child instanceof SculptList list && list.children().isEmpty())) {
+			if (child instanceof AbstractWidget w && WidgetCompat.visible(w) && w.active && !(child instanceof SculptList list && list.children().isEmpty())) {
 				expected.add(w);
 			}
 		}
@@ -983,7 +985,7 @@ public final class AccessibilityClientGameTest implements FabricClientGameTest {
 		context.getInput().setCursorPos(pointX * scale, (pointedY + pointHeight / 2.0) * scale);
 		context.waitTicks(SoundsPanel.REFRESH_TICKS + 2);
 		check(context.computeOnClient(mc -> ((SoundSculptorScreen) mc.gui.screen()).sounds().isHeld()), "pointing at the second row holds the list: " + context.computeOnClient(mc -> "hovered " + heldList(mc).isHovered()
-				+ " mouse " + mc.mouseHandler.xpos() + "," + mc.mouseHandler.ypos() + " list " + heldList(mc).getX() + "," + heldList(mc).getY()
+				+ " mouse " + ((MouseHandlerAccessor) mc.mouseHandler).soundsculptor$xpos() + "," + ((MouseHandlerAccessor) mc.mouseHandler).soundsculptor$ypos() + " list " + heldList(mc).getX() + "," + heldList(mc).getY()
 				+ " " + heldList(mc).getWidth() + "x" + heldList(mc).getHeight() + " row y " + pointedY + " scale " + scale + " keys " + keys));
 
 		context.runOnClient(mc -> RecentLog.get().sounds().record(rebuilt, "neutral", true, 3.0, true, PlayStatus.PLAYING,

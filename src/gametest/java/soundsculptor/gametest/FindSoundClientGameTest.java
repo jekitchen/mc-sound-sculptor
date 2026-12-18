@@ -17,6 +17,7 @@ import java.util.function.Function;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.resources.Identifier;
 
 /**
  * Plain-word search in the entry editor (FR-4.8, maxismagical's review): words in the pattern field list matching sounds
@@ -103,11 +104,13 @@ public final class FindSoundClientGameTest implements FabricClientGameTest {
 		check(editor(context, e -> e.searching() && !e.patternField.isErrorShown() && !e.saveButton.active),
 				"words should search, without a pattern error, and Save stays off");
 		List<String> row = editor(context, e -> e.matchList.findRow(HURT).columnTexts());
-		check(row.get(0).equals("Villager hurts") && row.get(1).equals(HURT), "the villager hurt sound should be listed by name, was " + row);
+		// Vanilla's own subtitle: "Villager hurts" in 26.3, "Villager is hurt" in 26.4.
+		String hurt = context.computeOnClient(mc -> mc.getSoundManager().getSoundEvent(Identifier.parse(HURT)).getSubtitle().getString());
+		check(row.get(0).equals(hurt) && row.get(1).equals(HURT), "the villager hurt sound should be listed by name, was " + row);
 		check(editor(context, e -> e.searchResults().stream().allMatch(s -> (s.subtitle() + " " + s.id()).toLowerCase().contains("hurt"))),
 				"every result should match the words");
 		check(editor(context, e -> e.matchList.findRow(HURT).buttons().stream()
-				.allMatch(b -> NarrationCompat.collect(b::updateNarration).contains("Villager hurts"))), "the buttons are narrated with the sound");
+				.allMatch(b -> NarrationCompat.collect(b::updateNarration).contains(hurt))), "the buttons are narrated with the sound");
 		context.takeScreenshot("find-sound-results");
 
 		// This sound: the exact ID; the editor then previews it as a pattern.

@@ -14,7 +14,12 @@ public final class KeyEventCompat {
 
 	/** @param modifiers {@code InputConstants.MOD_*} bits */
 	public static KeyEvent of(int key, int modifiers) {
-		return new KeyEvent(key, keycode(key), modifiers);
+		return of(key, keycode(key), modifiers);
+	}
+
+	/** A key event with the layout keycode given (0 when the game should match on the physical key). */
+	public static KeyEvent of(int key, int keycode, int modifiers) {
+		return new KeyEvent(key, keycode, modifiers);
 	}
 
 	private static int keycode(int key) {

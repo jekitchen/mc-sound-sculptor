@@ -133,7 +133,9 @@ public final class M9CuesClientGameTest implements FabricClientGameTest {
 		List<CueOverlay.Shown> lines = shown(context);
 		check(lines.size() == 1, "with Everywhere's Show cues on, one cue line, was " + lines);
 		CueOverlay.Shown line = lines.get(0);
-		check(line.text().equals("Explosion") && line.count() == 1, "the line reads (muted) Explosion, was " + line);
+		// Vanilla's own subtitle: "Explosion" in 26.3, "Something explodes" in 26.4.
+		String explosion = subtitle(context, EXPLODE);
+		check(line.text().equals(explosion) && line.count() == 1, "the line reads (muted) " + explosion + ", was " + line);
 		check(line.arrow() == CueDirection.RIGHT, "east of a player facing north is to the right, was " + line.arrow());
 		check((line.argb() & 0xFFFFFF) != 0xFFFFFF, "the line is in the cue color, not white");
 		int guiWidth = context.computeOnClient(mc -> mc.getWindow().getGuiScaledWidth());
@@ -176,7 +178,8 @@ public final class M9CuesClientGameTest implements FabricClientGameTest {
 			List<VanillaSubtitles.Row> rows = context.computeOnClient(mc -> VanillaSubtitles.lastFrame());
 			VanillaSubtitles.Row cowRow = rows.stream().filter(r -> r.text().equals(cow)).findFirst().orElse(null);
 			check(cowRow != null, "vanilla shows the cow's subtitle, rows " + rows);
-			check(rows.stream().noneMatch(r -> r.text().equals("Explosion")), "vanilla shows no subtitle for the muted explosion, rows " + rows);
+			String explosion = subtitle(context, EXPLODE);
+			check(rows.stream().noneMatch(r -> r.text().equals(explosion)), "vanilla shows no subtitle for the muted explosion, rows " + rows);
 			CueDirection arrow = shown(context).get(0).arrow();
 			check(cowRow.arrow().equals(arrowText(arrow)), "the cue's arrow " + arrow + " is vanilla's \"" + cowRow.arrow() + "\" (yaw " + yaw + ")");
 			check(!cowRow.arrow().isEmpty(), "a sound to the side has an arrow (yaw " + yaw + ")");
@@ -301,7 +304,8 @@ public final class M9CuesClientGameTest implements FabricClientGameTest {
 		context.runOnClient(mc -> main(mc).closeOverlay());
 		context.waitTicks(1);
 		String toast = context.computeOnClient(mc -> main(mc).toast() == null ? null : main(mc).toast().message().getString());
-		check("Cue on for Explosion".equals(toast), "closing the pop-up offers Undo, was " + toast);
+		String expected = "Cue on for " + subtitle(context, EXPLODE);
+		check(expected.equals(toast), "closing the pop-up offers Undo (" + expected + "), was " + toast);
 		context.runOnClient(mc -> main(mc).pressUndo());
 		check(!context.computeOnClient(mc -> QuickActions.isCueOn(ProfileManager.workspace(), EVERYWHERE, EXPLODE)), "Undo puts Cue off back");
 		closeScreen(context);
@@ -382,7 +386,8 @@ public final class M9CuesClientGameTest implements FabricClientGameTest {
 		context.waitTicks(FRAMES);
 		int rows = context.computeOnClient(mc -> vanillaRows(mc));
 		check(rows >= 1, "vanilla shows the cow's subtitle");
-		check(context.computeOnClient(mc -> VanillaSubtitles.lastFrame()).stream().noneMatch(r -> r.text().equals("Explosion")),
+		String explosion = subtitle(context, EXPLODE);
+		check(context.computeOnClient(mc -> VanillaSubtitles.lastFrame()).stream().noneMatch(r -> r.text().equals(explosion)),
 				"vanilla shows no subtitle for the muted explosion");
 		List<CueOverlay.Shown> lines = shown(context);
 		check(lines.size() == 1, "the cue shows with Subtitles on too, was " + lines);
@@ -537,8 +542,10 @@ public final class M9CuesClientGameTest implements FabricClientGameTest {
 				continue;
 			}
 			net.minecraft.client.resources.sounds.Sound sound = events.getSound(RandomSource.create());
-			if (sound == net.minecraft.client.sounds.SoundManager.EMPTY_SOUND
-					|| sound == net.minecraft.client.sounds.SoundManager.INTENTIONALLY_EMPTY_SOUND) {
+			// 26.3 stands in minecraft:empty or minecraft:intentionally_empty for an event with nothing to play; 26.4 has
+			// no sound for it.
+			if (sound == null || sound.getLocation().equals(Identifier.withDefaultNamespace("empty"))
+					|| sound.getLocation().equals(Identifier.withDefaultNamespace("intentionally_empty"))) {
 				continue;
 			}
 			String path = id.getPath();

@@ -12,6 +12,8 @@ jobs:
         include:
           - minecraft: '26.3'
             fabric_api: '0.165.2+26.3'
+          - minecraft: '26.4'
+            fabric_api: '0.169.3+26.4'
     name: build (Minecraft ${{ matrix.minecraft }})
     steps:
       - name: checkout repository
@@ -39,8 +41,7 @@ jobs:
           path: build/libs/
 
   # The jar must be byte-for-byte the same whichever Minecraft version it was compiled against, so the one jar that
-  # ships is exactly what each version's build and game tests checked. With one supported version there is nothing to
-  # compare; the job still collects the jar, ready for when a second version is added.
+  # ships is exactly what each version's build and game tests checked.
   same-jar:
     needs: build
     runs-on: ubuntu-24.04
@@ -91,6 +92,12 @@ jobs:
           - minecraft: '26.3'
             fabric_api: '0.165.2+26.3'
             modmenu: 'true'
+          - minecraft: '26.4'
+            fabric_api: '0.169.3+26.4'
+            modmenu: 'false'
+          - minecraft: '26.4'
+            fabric_api: '0.169.3+26.4'
+            modmenu: 'true'
     name: client game tests (Minecraft ${{ matrix.minecraft }}, Mod Menu ${{ matrix.modmenu == 'true' && 'present' || 'absent' }})
     # A game that cannot create a window hangs instead of exiting; fail fast instead of after 6 hours.
     timeout-minutes: 20
@@ -103,7 +110,7 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
       # Loom wraps the game in xvfb-run by itself when CI is set, so no outer xvfb-run is needed.
-      # Mesa provides software OpenGL and Vulkan; 26.3's renderer tries both (same setup as Fabric API's CI).
+      # Mesa provides software OpenGL and Vulkan; the game's renderer tries both (same setup as Fabric API's CI).
       - name: install virtual display and software graphics drivers
         run: sudo apt-get update && sudo apt-get install -y xvfb libgl1-mesa-dri mesa-vulkan-drivers
       - name: make gradle wrapper executable
@@ -133,7 +140,15 @@ jobs:
   # the log has no errors from Sound Sculptor. Iris runs without a shader pack; packs are checked by hand (RELEASING.md).
   compat-gametest:
     runs-on: ubuntu-24.04
-    name: compatibility smoke test (Sodium, Iris, Sound Physics Remastered)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - minecraft: '26.3'
+            fabric_api: '0.165.2+26.3'
+          - minecraft: '26.4'
+            fabric_api: '0.169.3+26.4'
+    name: compatibility smoke test (Minecraft ${{ matrix.minecraft }}; Sodium, Iris, Sound Physics Remastered)
     timeout-minutes: 20
     steps:
       - name: checkout repository
@@ -158,12 +173,12 @@ jobs:
         env:
           ALSOFT_DRIVERS: 'null'
           SDL_VIDEO_FORCE_EGL: '1'
-        run: xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24 +extension GLX' ./gradlew runClientGameTest -Pcompat=true
+        run: xvfb-run --auto-servernum --server-args='-screen 0 1920x1080x24 +extension GLX' ./gradlew runClientGameTest -Pcompat=true -Pminecraft_version=${{ matrix.minecraft }} -Pfabric_api_version=${{ matrix.fabric_api }}
       - name: capture screenshots and logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gametest-compat
+          name: gametest-compat-mc${{ matrix.minecraft }}
           path: |
             build/run/clientGameTest/screenshots/
             build/run/clientGameTest/logs/

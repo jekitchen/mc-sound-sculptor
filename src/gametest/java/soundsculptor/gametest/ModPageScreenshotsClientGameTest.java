@@ -1,5 +1,6 @@
 package soundsculptor.gametest;
 
+import soundsculptor.gametest.compat.WidgetCompat;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -194,7 +195,7 @@ public final class ModPageScreenshotsClientGameTest implements FabricClientGameT
 		for (var child : mc.gui.screen().children()) {
 			if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget
 					&& widget.getMessage().getString().equals("UI kit demo")) {
-				widget.visible = false;
+				WidgetCompat.setVisible(widget, false);
 			}
 		}
 	}
