@@ -2,15 +2,19 @@
 
 PRD section 7.6 requires this list. It names every place Sound Sculptor touches version-specific Minecraft code. When porting to a new Minecraft version (PRD 10.5), work through it top to bottom, then re-run the listed tests on every supported version.
 
-Supported versions: **26.3** (`supported_minecraft_versions` in `gradle.properties`), so the jar is
-`soundsculptor-<version>+mc26.3.jar`. 26.2 was supported, with one jar for both, until 2026-11-17 (PRD 7.6). The
-one-jar rules and helpers below stay, ready for adding 26.4: with two versions, one jar
-(`soundsculptor-<version>+mc26.3-26.4.jar`) runs on both, and it is built and tested against each:
+Supported versions: **26.3 and 26.4** (`supported_minecraft_versions` in `gradle.properties`), each with its point
+releases (26.4.1 included). One jar, `soundsculptor-<version>+mc26.3-26.4.jar`, runs on both, and it is built and
+tested against each (PRD 7.6). 26.2 was supported, with one jar for 26.2 and 26.3, until 2026-11-17.
 
 ```
 ./gradlew build runClientGameTest                                                         # 26.3 (default)
-./gradlew build runClientGameTest -Pminecraft_version=<other> -Pfabric_api_version=<Fabric API for it>
+./gradlew build runClientGameTest -Pminecraft_version=26.4 -Pfabric_api_version=0.169.3+26.4 -PgraphicsBackend=opengl
 ```
+
+`-PgraphicsBackend=opengl` (passed to the game as `--graphicsBackend`) is for local runs on 26.4, whose default
+renderer is Vulkan: on some NVIDIA drivers, resizing the window under Vulkan loses the device
+(`VK_ERROR_DEVICE_LOST`), even on the vanilla title screen, and the M2 layout check resizes it. The game-test
+harness resets `options.txt`, so setting the renderer in the game's options does not last.
 
 ### One jar for every version
 
@@ -24,7 +28,7 @@ java tools/CompareJars.java <jar built for one version> <jar built for another>
 
 It prints `IDENTICAL` or lists every entry that differs (the `-sources` jars are out of scope). The build already
 keeps the build version out of the jar: its name, its `fabric.mod.json` version and `minecraft` range
-(`["~26.3"]`, one range per version: releases only, no snapshots or pre-releases) and the manifest's `Fabric-Minecraft-Version` all come from `supported_minecraft_versions`. Things
+(`["~26.3", "~26.4"]`, one range per version: releases only, no snapshots or pre-releases) and the manifest's `Fabric-Minecraft-Version` all come from `supported_minecraft_versions`. Things
 in code that make a build differ, and what to do instead:
 
 - **Inlined constants.** javac copies `static final` primitives and strings into the class that uses them. Key codes
@@ -58,13 +62,15 @@ in code that make a build differ, and what to do instead:
 
 Game-test code is not shipped, so test helpers whose source has to differ live in
 `src/gametest/versions/<minecraft_version>/java/`, one copy per version with the same class names and public API:
-today `soundsculptor.gametest.compat.NarrationCompat` and `KeyEventCompat`. Gradle adds the folder for the version
-being built and fails if it is missing. Main code has no such folder.
+today `soundsculptor.gametest.compat.NarrationCompat`, `KeyEventCompat`, `WidgetCompat` and `SoundCompat`. Gradle
+adds the folder for the version being built and fails if it is missing. Main code has no such folder.
 
 **Adding a version:** add it to `supported_minecraft_versions` (keep them consecutive: the jar's range runs from the
-oldest to the newest), to `modMenuVersions` in `build.gradle`, to the matrices in both workflows and to `ModJsonTest`;
-copy the nearest `src/gametest/versions/` folder; build every version and run `CompareJars` until it prints
-`IDENTICAL`.
+oldest to the newest), to `modMenuVersions` and `compatModVersions` (Sodium, Iris and Sound Physics Remastered from
+Modrinth) in `build.gradle`, to the matrices in both workflows (build, client game tests, compatibility smoke test,
+release) and to `ModJsonTest`; copy the nearest `src/gametest/versions/` folder; build every version and run
+`CompareJars` until it prints `IDENTICAL`. Game tests that compare with vanilla's subtitle text read it from the
+running game's language file, never a literal, since versions reword subtitles.
 
 ## Version-sensitive touch points
 
@@ -104,10 +110,35 @@ Add a row whenever you add a Mixin, an access widener entry or a call into versi
 | M9 | **Mixin accessors** `HudAccessor` (`Hud.subtitleOverlay`), `SubtitleOverlayAccessor` (`SubtitleOverlay.audibleSubtitles`): how many subtitle rows vanilla drew, so the cue box sits above them | Vanilla refills `audibleSubtitles` each frame only while Subtitles is on, and keeps the old list when it is turned off | M9 game test (`m9-cue-with-subtitles`: the cue box above the subtitle box) |
 | M9 | Game-test **Mixin** `SubtitleOverlayRecorder` (src/gametest) | `@ModifyArg` on `SubtitleOverlay.extractRenderState`'s `GuiGraphicsExtractor.text(Font, String, int, int, int)` (the arrow) and `text(Font, Component, int, int, int)` (the row) | M9 game test (`checkArrowLikeVanilla`) |
 | M11 | Game-test **Mixin** `LimiterClock` (src/gametest) | `@Redirect` of the `Util.getMillis()` call in `SoundHook.handle` (Sound Sculptor's own class), so a test can fix the time sounds are decided at and repeat-limit windows do not depend on CI speed. The same test relies on the client starting a minecart's rolling loop (`MinecartSoundInstance`, which may start silent) when the minecart appears | M11 game test |
-| M2 | Game-test helpers per version (`src/gametest/versions/`): `NarrationCompat`, `KeyEventCompat` | `ScreenNarrationCollector.update` (26.3 adds a `NarrationTrigger`); `KeyEvent(int, int, int)` (second field is a scancode in 26.2, a layout keycode in 26.3) | M2 game test |
+| M2 | Game-test helpers per version (`src/gametest/versions/`): `NarrationCompat`, `KeyEventCompat`, `WidgetCompat`, `SoundCompat` | `ScreenNarrationCollector.update` (26.3 adds a `NarrationTrigger`); `KeyEvent(int, int, int)` (second field is a scancode in 26.2, a layout keycode in 26.3), `KeyEvent(int, int, int, boolean)` in 26.4 (adds `repeat`); `AbstractWidget.visible` (a field up to 26.3, `isVisible()`/`setVisible()` in 26.4); `SimpleSoundInstance.forUI(Holder, float)` up to 26.3, `forUI(Holder)` in 26.4 | M2 game test, and every test that presses keys, hides widgets or plays UI sounds |
 | M15 | `FolderCompat` (Open folder for exports and imports), chosen at runtime | `Util.getPlatform().openPath(Path)` in 26.2; `Blaze3D.openPath(Path)` in 26.3 | OneJar game test (method found); manual: Export → Open folder on each version |
 | M15 | File drop on the Profiles tab (`SoundSculptorScreen.onFilesDrop`) | `Screen.onFilesDrop(List<Path>)` | ImportExport game test |
 | M1 | Range formula (`soundsculptor.core.SoundRange`) | Must match vanilla: `max(volume, 1) × attenuation distance`, infinite if relative or `NONE`; audible when strictly closer (`Vec3.closerThan`, used by `SubtitleOverlay$Subtitle.isAudibleFrom`) | `SoundRangeTest`, M1 game test |
+
+## Known differences between 26.3 and 26.4
+
+Found in December 2026 while adding 26.4 to the jar. The sound engine hooks needed no change: `SoundEngine.play`
+still calls `Sound.getAttenuationDistance(float)`, `calculateVolume(float, SoundSource)` and `notifyListeners` in that
+order.
+
+| Area | 26.3 | 26.4 | Affects |
+| --- | --- | --- | --- |
+| GUI drawing methods | `extractContents(GuiGraphicsExtractor, int mouseX, int mouseY, float partialTick)` and the same arguments on `extractRenderState`, `extractBackground`, `extractWidgetRenderState`, list `extractContent` | Only `(GuiGraphicsExtractor)`, which carries `mouseX()`, `mouseY()`, `partialTicks()` | Every UI-kit widget and screen declares both forms; `GuiCompat` for `super` calls and drawing child widgets |
+| Fabric `HudElement` | `extractRenderState(GuiGraphicsExtractor, DeltaTracker)` | `extractRenderState(GuiGraphicsExtractor)` | `HudLayer` implements both; no lambdas |
+| Textured GUI pipeline | `RenderPipelines.GUI_TEXTURED` | `GuiPipeline.TEXTURED` | `Draw.sprite` finds it by name |
+| Screen widgets | `Screen.addRenderableOnly` | removed | `ScreenAccessor` (`Screen.renderables`) |
+| Widget visibility | `AbstractWidget.visible` public | `protected`; `isVisible()`/`setVisible()` | `SculptToggle`/`SculptDropdown.setShown`; tests use `WidgetCompat` |
+| Hover | `isHoveredOrFocused()` | removed | `isHovered() \|\| isFocused()` |
+| List narration | vanilla list's `narrateListElementPosition` | removed | `SculptList` narrates "row 3 out of 40" itself |
+| Text | `FormattedText.getString()` | `getString(int)` | `GuiCompat.plain` |
+| Pointer position | `MouseHandler.xpos()`/`ypos()` | removed | `MouseHandlerAccessor`, `@Shadow` fields in `MouseHandlerMixin` |
+| Key events | `KeyEvent(key, keycode, modifiers)` | `KeyEvent(key, keycode, modifiers, repeat)` | Tests only, through `KeyEventCompat` |
+| UI sounds | `SimpleSoundInstance.forUI(SoundEvent or Holder, float pitch)` | `forUI(Holder)` (pitch 1, volume 0.25) and `forUI(Holder, pitch, volume)` | Tests only, through `SoundCompat` |
+| Resolving a sound | `SoundInstance.getOrResolve(SoundManager)` returns the sound set | `resolveAndSelectSound(SoundManager)` returns `boolean`; `getSound()` throws "Not resolved" if it failed | Main code reads `getSound()` only after vanilla resolved it; `M8StressClientGameTest` looks the method up by name |
+| Unknown sounds | `SoundManager.EMPTY_SOUND`, `INTENTIONALLY_EMPTY_SOUND` | removed; `WeighedSoundEvents.getSound` returns `null`, and `play` returns ("Unable to play unknown or empty soundEvent") before Sound Sculptor's hook | M9 game test checks for `null` or the empty ids |
+| Channel debug | `getChannelDebugString()` | `fillChannelDebug(DebugFact)` | M10 game test no longer prints it |
+| Subtitles | e.g. "Explosion", "Villager hurts", "Anvil landed" | about 194 reworded: "Something explodes", "Villager is hurt", "Anvil lands" | Game tests read the text from the game |
+| Renderer | OpenGL by default (`--graphicsBackend <default\|opengl\|vulkan>`) | Vulkan by default, same argument | Local 26.4 game tests use `-PgraphicsBackend=opengl` (see above); the compatibility smoke test runs on the default |
 
 ## Known differences between 26.2 and 26.3
 
