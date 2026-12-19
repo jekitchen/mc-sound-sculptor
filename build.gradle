@@ -74,6 +74,20 @@ sourceSets.matching { it.name == 'gametest' }.configureEach {
 // runs only the named client game tests (class names in soundsculptor.gametest), e.g.
 // -Pgametests=PrecedenceMatrixClientGameTest. Both keep only those entries in the game test mod's fabric.mod.json.
 def compat = project.findProperty('compat') == 'true'
+// The compatibility smoke test's mods, pinned per Minecraft version (Modrinth Maven coordinates).
+// 26.3: Iris 1.11.7 is the newest Iris for 26.3, and Sodium beta.4 and later declare that they break it (Iris <= 1.11.7,
+// then <= 1.12.0), so Sodium stays at beta.3, the newest one Iris loads with.
+// 26.4: Sodium 0.9.4 and Iris 1.12.4, which Sodium accepts; Sound Physics Remastered is a beta for 26.4.
+def compatModVersions = [
+	'26.3': ['maven.modrinth:sodium:mc26.3-0.9.3-beta.3-fabric', 'maven.modrinth:iris:1.11.7+26.3-fabric',
+			'maven.modrinth:sound-physics-remastered:fabric-1.5.4+26.3'],
+	'26.4': ['maven.modrinth:sodium:mc26.4-0.9.4-fabric', 'maven.modrinth:iris:1.12.4+26.4-fabric',
+			'maven.modrinth:sound-physics-remastered:fabric-1.5.4+26.4'],
+]
+def compatMods = compatModVersions[project.minecraft_version]
+if (compat && compatMods == null) {
+	throw new GradleException("No compatibility test mods for Minecraft ${project.minecraft_version}: add them to compatModVersions in build.gradle")
+}
 def onlyGametests = compat ? ['CompatSmokeClientGameTest']
 		: (project.findProperty('gametests') ?: '').toString().split(',')*.trim().findAll { !it.isEmpty() }
 tasks.matching { it.name == 'processGametestResources' }.configureEach { task ->
@@ -111,6 +125,13 @@ loom {
 			vmArg "-Dsoundsculptor.soakSeconds=${project.findProperty('soak') ?: '20'}"
 			// -Pscreenshots=<folder> also saves the mod page screenshots there (ModPageScreenshotsClientGameTest).
 			vmArg "-Dsoundsculptor.screenshotsDir=${project.hasProperty('screenshots') ? file(project.property('screenshots')).absolutePath : ''}"
+			// -PgraphicsBackend=opengl or vulkan picks the game's renderer (its --graphicsBackend argument); the game tests
+			// reset options.txt, so the in-game setting does not stick. Without it the game picks: OpenGL on 26.3, Vulkan
+			// from 26.4. On Windows with an NVIDIA driver, 26.4's Vulkan renderer loses the GPU device when a test resizes
+			// the window (any screen, mod or not), so run 26.4 locally with -PgraphicsBackend=opengl.
+			if (project.hasProperty('graphicsBackend')) {
+				programArgs '--graphicsBackend', project.property('graphicsBackend').toString()
+			}
 		}
 	}
 }
@@ -124,12 +145,9 @@ dependencies {
 	if (project.findProperty('modmenu') == 'true') {
 		localRuntime "com.terraformersmc:modmenu:${modMenuVersion}"
 	}
-	// -Pcompat=true: pinned 26.3 builds from Modrinth. Iris 1.11.7 is the newest Iris for 26.3, and Sodium beta.4 and later
-	// declare that they break it (Iris <= 1.11.7, then <= 1.12.0), so Sodium stays at beta.3, the newest one Iris loads with.
+	// -Pcompat=true: pinned builds from Modrinth, one set per Minecraft version (compatMods above).
 	if (compat) {
-		localRuntime 'maven.modrinth:sodium:mc26.3-0.9.3-beta.3-fabric'
-		localRuntime 'maven.modrinth:iris:1.11.7+26.3-fabric'
-		localRuntime 'maven.modrinth:sound-physics-remastered:fabric-1.5.4+26.3'
+		compatMods.each { localRuntime it }
 	}
 
 	// Pure-logic unit tests that run without Minecraft (PRD 7.6).

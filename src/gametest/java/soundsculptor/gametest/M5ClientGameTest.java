@@ -1,5 +1,6 @@
 package soundsculptor.gametest;
 
+import soundsculptor.gametest.compat.SoundCompat;
 import soundsculptor.core.profile.Profile;
 import soundsculptor.core.sets.PlaceRef;
 import soundsculptor.core.sets.SetEntry;
@@ -171,7 +172,7 @@ public final class M5ClientGameTest implements FabricClientGameTest {
 			// Every sound is in scope (P11, decided 2026-11-14): * mutes a UI click too.
 			context.runOnClient(mc -> ProfileManager.update(p -> QuickEntries.put(p, SetEntry.of(QuickEntries.newId(p), "*").withMute(true))));
 			check(!context.computeOnClient(mc -> {
-				SoundInstance click = SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.parse(UI_CLICK)), 1.0F);
+				SoundInstance click = SoundCompat.ui(net.minecraft.sounds.SoundEvent.createVariableRangeEvent(Identifier.parse(UI_CLICK)));
 				mc.getSoundManager().play(click);
 				return mc.getSoundManager().isActive(click);
 			}), "* mutes a UI click");

@@ -1,5 +1,6 @@
 package soundsculptor.gametest;
 
+import soundsculptor.gametest.compat.WidgetCompat;
 import soundsculptor.gametest.compat.KeyEventCompat;
 import soundsculptor.gametest.compat.NarrationCompat;
 import soundsculptor.mc.ui.SculptDialog;
@@ -320,7 +321,7 @@ public final class M2ClientGameTest implements FabricClientGameTest {
 			List<int[]> rects = new ArrayList<>();
 			List<String> names = new ArrayList<>();
 			for (GuiEventListener child : screen.children()) {
-				if (child instanceof AbstractWidget w && w.visible) {
+				if (child instanceof AbstractWidget w && WidgetCompat.visible(w)) {
 					int extra = w instanceof SculptTextField ? SculptTextField.ERROR_SLOT_HEIGHT : 0;
 					rects.add(new int[] {w.getX(), w.getY(), w.getWidth(), w.getHeight() + extra});
 					names.add(describe(w));
@@ -379,7 +380,7 @@ public final class M2ClientGameTest implements FabricClientGameTest {
 	private static List<AbstractWidget> focusableWidgets(Screen screen) {
 		List<AbstractWidget> widgets = new ArrayList<>();
 		for (GuiEventListener child : screen.children()) {
-			if (child instanceof AbstractWidget w && w.visible && w.active) {
+			if (child instanceof AbstractWidget w && WidgetCompat.visible(w) && w.active) {
 				widgets.add(w);
 			}
 		}

@@ -1,5 +1,6 @@
 package soundsculptor.gametest;
 
+import soundsculptor.gametest.compat.SoundCompat;
 import soundsculptor.core.recent.SortOrder;
 import soundsculptor.mc.SoundSculptorScreen;
 import soundsculptor.mc.SoundSculptorSettings;
@@ -94,14 +95,16 @@ public final class M3ClientGameTest implements FabricClientGameTest {
 
 			// Keyboard focus and narration of a read-only row.
 			String narration = context.computeOnClient(mc -> NarrationCompat.collect(sounds(mc).list::updateNarration));
+			// Vanilla's own subtitle: its wording changes between versions ("Anvil landed" in 26.3, "Anvil lands" in 26.4).
+			String anvil = context.computeOnClient(mc -> mc.getSoundManager().getSoundEvent(Identifier.parse(ANVIL)).getSubtitle().getString());
 			// Focus stays on the same sound when newer rows arrive above it, so the position can vary; background music can
 			// start at any moment and is listed too (every sound is in scope), so there may be a third row.
-			check(narration.matches("(?s).*row [123] out of [23].*") && (narration.contains("Anvil landed") || narration.contains("Villager mumbles"))
+			check(narration.matches("(?s).*row [123] out of [23].*") && (narration.contains(anvil) || narration.contains("Villager mumbles"))
 					&& narration.contains("Friendly Mobs") == narration.contains("Villager mumbles"),
 					"the focused row should be narrated with its text and position, was: " + narration);
 
 			// Every sound is in scope (section 5, decided 2026-11-14): a UI click is listed like any other.
-			context.runOnClient(mc -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F)));
+			context.runOnClient(mc -> mc.getSoundManager().play(SoundCompat.ui(SoundEvents.UI_BUTTON_CLICK)));
 			context.waitTicks(SETTLE);
 			check(rowTexts(context, "minecraft:ui.button.click") != null, "UI sounds are listed too");
 
@@ -111,11 +114,11 @@ public final class M3ClientGameTest implements FabricClientGameTest {
 			int refreshes = context.computeOnClient(mc -> sounds(mc).refreshCount) - refreshesBefore;
 			check(refreshes >= 6 && refreshes <= 9, "expected about 8 refreshes in 2 seconds, got " + refreshes);
 
-			// Sort: by play count the villager (2 plays) is first; by name "Anvil landed" is first.
+			// Sort: by play count the villager (2 plays) is first; by name the anvil ("Anvil lands") is first.
 			context.runOnClient(mc -> sounds(mc).setSort(SortOrder.PLAY_COUNT));
 			check(firstRowKey(context).equals(VILLAGER), "by play count the villager (2 plays) comes first");
 			context.runOnClient(mc -> sounds(mc).setSort(SortOrder.NAME));
-			check(firstRowKey(context).equals(ANVIL), "by name 'Anvil landed' comes first");
+			check(firstRowKey(context).equals(ANVIL), "by name the anvil comes first");
 			context.runOnClient(mc -> sounds(mc).setSort(SortOrder.MOST_RECENT));
 
 			// Search with the filter on.

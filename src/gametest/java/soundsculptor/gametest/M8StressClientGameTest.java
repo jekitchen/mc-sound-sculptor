@@ -103,8 +103,10 @@ public final class M8StressClientGameTest implements FabricClientGameTest {
 				List<SoundInstance> instances = new ArrayList<>();
 				for (int i = 0; i < 200; i++) {
 					SoundInstance instance = sound(ids.get(i % ids.size()), feet, i);
-					resolve(instance, mc);
-					instances.add(instance);
+					// play stops before the hook for a sound the game does not know (the stress profile's other-mod IDs).
+					if (resolve(instance, mc)) {
+						instances.add(instance);
+					}
 				}
 				for (int i = 0; i < WARM_UP_STARTS; i++) {
 					SoundHook.onSoundStart(instances.get(i % instances.size()));
@@ -331,12 +333,16 @@ public final class M8StressClientGameTest implements FabricClientGameTest {
 				false, 0, SoundInstance.Attenuation.LINEAR, x, feet.y + 0.5, z, false);
 	}
 
-	/** Loads the sound's variant, as {@code play} does first: {@code getOrResolve} in 26.3, {@code resolve} in 26.2. */
-	private static void resolve(SoundInstance instance, Minecraft mc) {
-		for (String name : List.of("getOrResolve", "resolve")) {
+	/**
+	 * Loads the sound's variant, as {@code play} does first, and tells whether {@code play} would go on to the hook:
+	 * {@code resolveAndSelectSound} (true or false) in 26.4, {@code getOrResolve} in 26.3 and {@code resolve} in 26.2
+	 * (the sound's events, null when unknown).
+	 */
+	private static boolean resolve(SoundInstance instance, Minecraft mc) {
+		for (String name : List.of("resolveAndSelectSound", "getOrResolve", "resolve")) {
 			try {
-				SoundInstance.class.getMethod(name, net.minecraft.client.sounds.SoundManager.class).invoke(instance, mc.getSoundManager());
-				return;
+				Object result = SoundInstance.class.getMethod(name, net.minecraft.client.sounds.SoundManager.class).invoke(instance, mc.getSoundManager());
+				return result instanceof Boolean known ? known : result != null;
 			} catch (NoSuchMethodException e) {
 				// try the other name
 			} catch (ReflectiveOperationException e) {

@@ -471,8 +471,8 @@ public final class SoundsTabClientGameTest implements FabricClientGameTest {
 			search(context, "villager");
 			check(keys(context).equals(List.of(VILLAGER)), "with the filter on, villager lists only the villager sound that played, was " + keys(context));
 			check(labels(context).contains("1 sound"), "the count says 1 sound, was " + labels(context));
-			check(context.computeOnClient(mc -> sounds(mc).pauseToggle.visible && sounds(mc).sortDropdown.visible
-					&& sounds(mc).applyToDropdown.visible), "Pause, Sort and Apply to show with the filter on");
+			check(context.computeOnClient(mc -> sounds(mc).pauseToggle.isShown() && sounds(mc).sortDropdown.isShown()
+					&& sounds(mc).applyToDropdown.isShown()), "Pause, Sort and Apply to show with the filter on");
 			context.takeScreenshot("sounds-villager-recent");
 
 			context.runOnClient(mc -> sounds(mc).recentToggle.onPress(null));
@@ -488,8 +488,8 @@ public final class SoundsTabClientGameTest implements FabricClientGameTest {
 			List<String> unheard = rowTexts(context, VILLAGER_HURT);
 			check(unheard.size() == 3 && unheard.contains(VILLAGER_HURT) && unheard.stream().noneMatch(t -> t.startsWith("×")),
 					"a row without recent data shows its name and ID, was " + unheard);
-			check(context.computeOnClient(mc -> !sounds(mc).pauseToggle.visible && !sounds(mc).sortDropdown.visible
-					&& sounds(mc).applyToDropdown.visible), "with the filter off, Pause and Sort hide; Apply to stays");
+			check(context.computeOnClient(mc -> !sounds(mc).pauseToggle.isShown() && !sounds(mc).sortDropdown.isShown()
+					&& sounds(mc).applyToDropdown.isShown()), "with the filter off, Pause and Sort hide; Apply to stays");
 			context.takeScreenshot("sounds-villager-all");
 
 			context.runOnClient(mc -> sounds(mc).recentToggle.onPress(null));
@@ -745,7 +745,7 @@ public final class SoundsTabClientGameTest implements FabricClientGameTest {
 			context.runOnClient(mc -> sounds(mc).recentToggle.onPress(null));
 			reopen(context);
 			check(context.computeOnClient(mc -> !sounds(mc).isRecentOnly() && !sounds(mc).recentToggle.value()
-					&& !sounds(mc).pauseToggle.visible), "the filter stays off after closing and opening the screen");
+					&& !sounds(mc).pauseToggle.isShown()), "the filter stays off after closing and opening the screen");
 			context.runOnClient(mc -> {
 				main(mc).selectTab(SoundSculptorScreen.TAB_SETS);
 				main(mc).selectTab(SoundSculptorScreen.TAB_SOUNDS);
@@ -753,7 +753,7 @@ public final class SoundsTabClientGameTest implements FabricClientGameTest {
 			check(context.computeOnClient(mc -> !sounds(mc).recentToggle.value()), "the filter stays off after switching tabs");
 			context.runOnClient(mc -> sounds(mc).recentToggle.onPress(null));
 			reopen(context);
-			check(context.computeOnClient(mc -> sounds(mc).recentToggle.value() && sounds(mc).pauseToggle.visible), "turned on again, it stays on");
+			check(context.computeOnClient(mc -> sounds(mc).recentToggle.value() && sounds(mc).pauseToggle.isShown()), "turned on again, it stays on");
 		} finally {
 			cleanUp(context);
 		}
@@ -783,7 +783,7 @@ public final class SoundsTabClientGameTest implements FabricClientGameTest {
 			play(context, ZOMBIE, 3.0);
 			play(context, COW, 3.0);
 			check(Set.copyOf(keys(context)).equals(Set.of(VILLAGER, ZOMBIE, COW)), "every heard sound is listed, was " + keys(context));
-			check(context.computeOnClient(mc -> !sounds(mc).isHideMuted() && sounds(mc).hideMutedToggle.visible
+			check(context.computeOnClient(mc -> !sounds(mc).isHideMuted() && sounds(mc).hideMutedToggle.isShown()
 					&& !sounds(mc).hideMutedToggle.value()), "Hide muted starts off and shows with the filter on");
 
 			context.runOnClient(mc -> sounds(mc).hideMutedToggle.onPress(null));
@@ -802,7 +802,7 @@ public final class SoundsTabClientGameTest implements FabricClientGameTest {
 			context.runOnClient(mc -> sounds(mc).setRecentOnly(false));
 			search(context, "villager ambient");
 			check(keys(context).contains(VILLAGER), "with the filter off, muted sounds are listed");
-			check(context.computeOnClient(mc -> !sounds(mc).hideMutedToggle.visible), "Hide muted is hidden with the filter off");
+			check(context.computeOnClient(mc -> !sounds(mc).hideMutedToggle.isShown()), "Hide muted is hidden with the filter off");
 			search(context, "entity");
 			context.runOnClient(mc -> sounds(mc).setRecentOnly(true));
 			reopen(context);

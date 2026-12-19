@@ -1,5 +1,6 @@
 package soundsculptor.gametest;
 
+import soundsculptor.gametest.compat.KeyEventCompat;
 import soundsculptor.core.quick.QuickActions;
 import soundsculptor.core.sets.PlaceRef;
 import soundsculptor.core.sets.PlaceSets;
@@ -317,7 +318,7 @@ public final class UndoClientGameTest implements FabricClientGameTest {
 
 	/** Ctrl+Z, or Cmd+Z on Mac. */
 	private static KeyEvent ctrlZ() {
-		return new KeyEvent(InputConstants.KEY_Z, 0, InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER);
+		return KeyEventCompat.of(InputConstants.KEY_Z, 0, InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER);
 	}
 
 	private static String toastText(ClientGameTestContext context) {

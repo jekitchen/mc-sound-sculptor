@@ -162,8 +162,7 @@ public final class M10BoostClientGameTest implements FabricClientGameTest {
 		SoundInstance sound = play(context, COW, 3, 0);
 		AlState state = alState(context, sound);
 		BoostSupport.Device device = BoostSupport.device();
-		System.out.println("M10 boost: audio device " + context.computeOnClient(mc -> mc.getSoundManager().getChannelDebugString())
-				+ "; boost " + device + "; a new channel reads " + state);
+		System.out.println("M10 boost: boost " + device + "; a new channel reads " + state);
 		check(device != BoostSupport.Device.UNKNOWN, "a channel was made, so the device's answer is known");
 		check(state.error() == AL10.AL_NO_ERROR, "reading the source left no OpenAL error, was " + state.error());
 		if (device == BoostSupport.Device.SUPPORTED) {

@@ -1,5 +1,6 @@
 package soundsculptor.gametest;
 
+import soundsculptor.gametest.compat.SoundCompat;
 import soundsculptor.mc.SoundHook;
 import soundsculptor.mc.SoundObserver;
 import java.util.List;
@@ -56,7 +57,7 @@ public final class M1ClientGameTest implements FabricClientGameTest {
 
 				// Relative UI sound: infinite range.
 				seen.clear();
-				context.runOnClient(mc -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F)));
+				context.runOnClient(mc -> mc.getSoundManager().play(SoundCompat.ui(SoundEvents.UI_BUTTON_CLICK)));
 				context.waitTicks(SETTLE_TICKS);
 				Seen ui = single(seen, SoundEvents.UI_BUTTON_CLICK.value().location());
 				check(Float.isInfinite(ui.range()) && ui.audible(), "a UI click should have infinite range");
