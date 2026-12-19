@@ -50,7 +50,7 @@ One jar runs on every supported Minecraft version. The [release workflow](../.gi
 against each version, checks that every build produced the same jar, and creates a **draft** GitHub release with that
 jar attached and the changelog entry as notes. Check the draft, then publish it.
 
-To build by hand instead, run `./gradlew build`. It puts `soundsculptor-<version>+mc26.3.jar` in `build/libs/` (ignore
+To build by hand instead, run `./gradlew build`. It puts `soundsculptor-<version>+mc26.3-26.4.jar` in `build/libs/` (ignore
 the `-sources` jar). When more than one Minecraft version is supported, build against each with `-Pminecraft_version`
 and `-Pfabric_api_version`, keep each jar, and compare them with `java tools/CompareJars.java <jar> <jar>`. The compare
 must print `IDENTICAL`; if it lists differences, do not release: some code compiled differently per version (see
@@ -70,11 +70,11 @@ Upload the jar once, **Versions → Create version**:
 
 | Field | Value |
 | --- | --- |
-| Version number | `1.0.0+mc26.3` (the jar's version) |
-| Version title | `Sound Sculptor 1.0.0` |
+| Version number | the jar's version, e.g. `1.1.0+mc26.3-26.4` |
+| Version title | `Sound Sculptor 1.1.0` |
 | Release channel | Release |
 | Loaders | Fabric |
-| Game versions | every supported Minecraft version: 26.3 and its 26.3.x releases |
+| Game versions | every supported Minecraft version: 26.3, 26.4 and their point releases (26.3.x, 26.4.x) |
 | Dependencies | Fabric API: required. Mod Menu: optional |
 | Changelog | the CHANGELOG.md entry |
 
@@ -87,9 +87,9 @@ Upload the jar once, **Upload file**:
 
 | Field | Value |
 | --- | --- |
-| Display name | `Sound Sculptor 1.0.0` |
+| Display name | `Sound Sculptor 1.1.0` |
 | Release type | Release |
-| Game versions | every supported Minecraft version (26.3 and its point releases), plus **Fabric** and **Client** |
+| Game versions | every supported Minecraft version (26.3, 26.4 and their point releases), plus **Fabric** and **Client** |
 | Related projects | Fabric API: required dependency. Mod Menu: optional dependency |
 | Changelog | the CHANGELOG.md entry (Markdown) |
 

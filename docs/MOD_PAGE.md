@@ -77,7 +77,7 @@ Questions or concerns: open an issue with "fair play" in the title at
 
 ## Requirements
 
-- Minecraft Java Edition **26.3**
+- Minecraft Java Edition **26.3** or **26.4** (one jar for both, point releases included)
 - **Fabric Loader** 0.20.1 or newer and **Fabric API**
 - Optional: **Mod Menu**, for a config button
 - Client only: don't install it on a server.
